@@ -25,11 +25,15 @@ DOCX: sel tabel gabungan dipecah; isi tetap di sel pertama dan sel sisanya koson
 PDF dan DOC diekstrak sebagai teks.
 PDF hasil scan perlu OCR terlebih dahulu.
 
-Dependensi WSL: sudo apt install pandoc poppler-utils antiword"#;
+Dependensi: pandoc untuk DOCX, pdftotext untuk PDF, dan antiword untuk DOC.
+Linux/WSL: sudo apt install pandoc poppler-utils antiword
+Windows: pastikan program konversi tersedia di PATH."#;
 
 fn normalize_path(path: PathBuf) -> Result<PathBuf, String> {
     let bytes = path.as_os_str().as_encoded_bytes();
-    if !matches!(bytes, [drive, b':', b'\\' | b'/', ..] if drive.is_ascii_alphabetic()) {
+    if cfg!(windows)
+        || !matches!(bytes, [drive, b':', b'\\' | b'/', ..] if drive.is_ascii_alphabetic())
+    {
         return Ok(path);
     }
     let output = Command::new("wslpath")
@@ -71,7 +75,8 @@ fn run() -> Result<(), String> {
     if args.next().is_some() || !extension_is(&output, "md") {
         return Err(USAGE.into());
     }
-    let source = fs::canonicalize(&input).map_err(|err| format!("{}: {err}", input.display()))?;
+    let source =
+        std::path::absolute(&input).map_err(|err| format!("{}: {err}", input.display()))?;
     if !source.is_file() {
         return Err(format!("{} bukan file biasa", input.display()));
     }
@@ -101,6 +106,7 @@ fn run() -> Result<(), String> {
     } else {
         return Err(USAGE.into());
     }
+    let program = command.get_program().to_string_lossy().into_owned();
     let result = if plain {
         command.output()
     } else {
@@ -108,7 +114,11 @@ fn run() -> Result<(), String> {
     }
     .map_err(|err| {
         if err.kind() == io::ErrorKind::NotFound {
-            format!("Dependensi tidak tersedia. Pasang dengan: sudo apt install {package}")
+            if cfg!(windows) {
+                format!("Dependensi tidak tersedia: tambahkan {program}.exe ke PATH Windows")
+            } else {
+                format!("Dependensi tidak tersedia. Pasang dengan: sudo apt install {package}")
+            }
         } else {
             format!("Konversi gagal: {err}")
         }
@@ -141,24 +151,25 @@ fn run() -> Result<(), String> {
 }
 
 fn run_pandoc(mut command: Command) -> io::Result<std::process::Output> {
-    use std::process::Stdio;
+    use std::time::{SystemTime, UNIX_EPOCH};
 
-    let mut child = command
-        .arg("--lua-filter=/dev/stdin")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()?;
-    let sent = child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(include_bytes!("tables.lua"));
-    let output = child.wait_with_output()?;
-    if output.status.success() {
-        sent?;
-    }
-    Ok(output)
+    let nonce = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(io::Error::other)?;
+    let filter = env::temp_dir().join(format!(
+        "doc2md-{}-{}.lua",
+        std::process::id(),
+        nonce.as_nanos()
+    ));
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&filter)?;
+    let written = file.write_all(include_bytes!("tables.lua"));
+    drop(file);
+    let result = written.and_then(|()| command.arg("--lua-filter").arg(&filter).output());
+    let _ = fs::remove_file(filter);
+    result
 }
 
 fn extension_is(path: &Path, expected: &str) -> bool {

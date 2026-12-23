@@ -2,9 +2,16 @@
 
 Bahasa Indonesia · [English](README.en.md)
 
-CLI Rust untuk mengonversi PDF dan Microsoft Word menjadi Markdown di Linux atau WSL. Konversi berlangsung lokal; dokumen tidak diunggah ke layanan eksternal.
+CLI Rust untuk mengonversi PDF dan Microsoft Word menjadi Markdown di Linux, WSL, atau Windows. Konversi berlangsung lokal; dokumen tidak diunggah ke layanan eksternal.
 
-## Instalasi
+## Unduh binary
+
+- [Linux / WSL x86-64](https://github.com/kahfikurniaaji/doc2md/raw/refs/heads/main/downloads/doc2md-linux-x86_64) — jalankan `chmod +x doc2md-linux-x86_64`, lalu `./doc2md-linux-x86_64 --help`.
+- [Windows x86-64 (.exe)](https://github.com/kahfikurniaaji/doc2md/raw/refs/heads/main/downloads/doc2md-windows-x86_64.exe) — buka PowerShell di folder unduhan dan jalankan `.\doc2md-windows-x86_64.exe --help`.
+
+Binary tidak memerlukan Rust atau Cargo, tetapi tidak membundel mesin konversi. Di Ubuntu/WSL, instal `pandoc`, `poppler-utils`, dan `antiword` sesuai kebutuhan. Di Windows, tambahkan `pandoc.exe` untuk DOCX, `pdftotext.exe` untuk PDF, atau `antiword.exe` untuk DOC ke `PATH`, sesuai format yang ingin dikonversi.
+
+## Instalasi dari source
 
 Siapkan Rust dan Cargo. Di Ubuntu atau WSL, instal dependensi konversi:
 
