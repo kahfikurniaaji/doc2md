@@ -1,5 +1,7 @@
 # doc2md
 
+Bahasa Indonesia · [English](README.en.md)
+
 CLI Rust untuk mengonversi PDF dan Microsoft Word menjadi Markdown di Linux atau WSL. Konversi berlangsung lokal; dokumen tidak diunggah ke layanan eksternal.
 
 ## Instalasi
